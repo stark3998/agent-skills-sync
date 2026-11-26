@@ -51,3 +51,4 @@ By default, import overwrites files that are present in the repo but does not de
 - Do not store credentials, tokens, session state, backups, downloads, telemetry, or generated runtime files here.
 - Keep secrets in the appropriate system keychain, Key Vault, or app-specific secure storage.
 - Review `git status` before every commit, especially after adding new skill assets.
+- This repo is public. The export script redacts internal MCP endpoints (`*.azurecontainerapps.io/mcp`) and `@deloitte.com` addresses from the exported copies (see `$redactions` in `scripts/export-from-machine.ps1`). Running the import on this machine writes those placeholders back over the real values, so restore them by hand afterwards.
