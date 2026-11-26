@@ -182,6 +182,16 @@ Separate from the product CHANGELOG, track API-specific changes:
 - Purpose: frontend developers and API consumers need to know what changed in the contract
 - Auto-generate from OpenAPI spec diffs when possible
 
+# PERFORMANCE REPORTS & IMPROVEMENT PATTERNS
+Model: DMigrator `docs/performance/REPORT.md` + `PATTERNS.md`.
+- **Report:** status (what's measured where, what's deployed), overall outcomes (median / p95, before → after, % change),
+  per-change decisions (kept/reverted with commit, metric, trade-off), ranked bottlenecks with evidence, findings not
+  fixed (evidence, risk, follow-up), measurement limitations. Never estimate numbers that weren't measured; label
+  partial data as partial.
+- **Pattern entry:** symptom → how it was found (the measurement that exposed it) → root cause → fix (code snippet) →
+  measured before/after → where else it applies → checklist rule for new code. Include negative results.
+- Commit SHAs for every change; no project/run ids, emails or tokens in tables (route templates like `/projects/:id`).
+
 # DOC FRESHNESS AUDIT
 When running a freshness audit:
 1. Scan `docs/` for all documentation files

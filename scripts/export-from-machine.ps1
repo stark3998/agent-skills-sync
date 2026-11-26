@@ -133,4 +133,24 @@ foreach ($mapping in $fileMappings) {
     Copy-MappedFile -Source $mapping.Source -Destination $mapping.Destination
 }
 
+# This repo is public: scrub internal endpoints and work identifiers from the exported copies.
+$redactions = @(
+    @{ Pattern = 'https://[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9]+\.azurecontainerapps\.io/mcp'; Replacement = 'https://<your-identity-hub-mcp-host>/mcp' },
+    @{ Pattern = '[A-Za-z0-9._%+-]+@deloitte\.com'; Replacement = 'you@example.com' }
+)
+
+$redactRoots = @($mappings.Destination) + @($fileMappings.Destination) | Where-Object { Test-Path -LiteralPath $_ }
+$redactFiles = Get-ChildItem -LiteralPath $redactRoots -Recurse -File -Include '*.md', '*.json', '*.tf', '*.ps1', '*.sh', '*.yaml', '*.yml', '*.ts'
+foreach ($file in $redactFiles) {
+    $content = [System.IO.File]::ReadAllText($file.FullName)
+    $updated = $content
+    foreach ($r in $redactions) {
+        $updated = [regex]::Replace($updated, $r.Pattern, $r.Replacement)
+    }
+    if ($updated -ne $content -and $PSCmdlet.ShouldProcess($file.FullName, 'Redact')) {
+        [System.IO.File]::WriteAllText($file.FullName, $updated)
+        Write-Host "Redacted: $($file.FullName)"
+    }
+}
+
 Write-Host 'Export complete. Review with: git status --short'

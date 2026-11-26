@@ -45,6 +45,19 @@ Decision matrix — choose test level by feature type:
 - Retries: 2 retries in CI, 0 locally. Flaky tests are bugs — investigate, don't suppress.
 - Network: intercept and mock external API calls in E2E when testing UI behavior, not integration
 - Viewport: test at 1280x720 (desktop) and 375x667 (mobile) for responsive features
+- Entra/MSAL apps: never automate credential or MFA entry. For deployed-site E2E or benchmarks, a person signs in once
+  in a headed browser and the suite reuses **that tab/process** (per-tab MSAL caches don't carry to new tabs, and Entra
+  SSO may not survive a browser restart). If the app shows a sign-in button, fail fast — don't retry into another
+  sign-in. Keep browser profiles and auth state outside the repo and delete them afterwards.
+- Long-running authenticated runs cross token lifetimes (~1 h): a burst of 401/403 after ~60 min is an app token-refresh
+  bug, not flakiness — report it (DIH found exactly this).
+- Wait for real readiness, not a fixed sleep: content selector visible + no in-flight API calls + no spinners + DOM quiet.
+
+# PERFORMANCE REGRESSION CHECKS
+- Use the benchmark harness, not unit tests, for performance (DIH: `dmigrator-frontend/e2e/performance`, method and keep
+  gate in DMigrator `docs/performance/PATTERNS.md`). Don't write tests that assert timing constants.
+- Do keep tests for the correctness side of a perf fix when a regression would corrupt or leak data (e.g. page-size
+  clamping that protects query text, role scoping on a paged endpoint).
 
 # API CONTRACT TESTING
 - Source of truth: FastAPI auto-generated OpenAPI spec at `/openapi.json`

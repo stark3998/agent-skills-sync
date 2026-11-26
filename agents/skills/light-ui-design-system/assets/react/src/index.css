@@ -1,0 +1,123 @@
+/* src/index.css - design system base. Tokens live in tailwind.config.ts; docs in DESIGN.md. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+    --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+    --header-h: 3.5rem;
+    --tabbar-h: 4.25rem;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    font-feature-settings: 'kern', 'liga', 'calt';
+    @apply bg-canvas font-sans text-label antialiased;
+  }
+  body {
+    @apply min-h-dvh overscroll-y-none bg-canvas text-subhead;
+  }
+  ::selection {
+    background: rgb(0 113 227 / 0.18);
+  }
+  /* Native-feeling form controls. */
+  input,
+  select,
+  textarea {
+    @apply text-callout;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-slate-400;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: theme('colors.brand.600');
+  }
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.600');
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Translucent "material" chrome (iOS bars / M3 surface-container). */
+  .material-bar {
+    background-color: rgb(255 255 255 / 0.82);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .material-bar {
+      background-color: rgb(255 255 255 / 0.98);
+    }
+  }
+  /* Tactile press feedback (Apple-style scale-down) for any tappable surface. */
+  .pressable {
+    transition:
+      transform 160ms var(--ease-emphasized),
+      background-color 150ms var(--ease-emphasized),
+      box-shadow 200ms var(--ease-emphasized),
+      opacity 150ms var(--ease-emphasized);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .pressable:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.97);
+  }
+  /* Shimmering skeleton (respects reduced motion via the base rule). */
+  .skeleton {
+    background-color: theme('colors.slate.200');
+    background-image: linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0) 0%,
+      rgb(255 255 255 / 0.65) 50%,
+      rgb(255 255 255 / 0) 100%
+    );
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+  /* iOS inset-grouped list rows: hairline separators inset from the leading edge. */
+  .list-group > * + * {
+    position: relative;
+  }
+  .list-group > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--list-inset, 1rem);
+    height: 0.5px;
+    background: theme('colors.separator');
+    pointer-events: none;
+  }
+  /* Section caption above a grouped list (iOS footnote caps). */
+  .section-label {
+    @apply px-4 pb-1.5 text-footnote font-medium uppercase tracking-wide text-slate-500;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

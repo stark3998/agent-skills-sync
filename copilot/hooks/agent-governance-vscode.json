@@ -1,0 +1,116 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 5,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 5,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "SubagentStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 5,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "SubagentStop": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 5,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 5,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ],
+    "PreCompact": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface vscode",
+        "linux": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "osx": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface vscode",
+        "timeout": 5,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "vscode"
+        }
+      }
+    ]
+  }
+}

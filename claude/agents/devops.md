@@ -49,6 +49,10 @@ with Entra ID OIDC and managed identity. No long-lived secrets ever touch GitHub
 
 # IMMUTABLE ARTIFACTS
 - Docker images tagged with git SHA — never :latest
+- Image-only updates (`az containerapp update --image`) must be followed by updating Terraform's image variables, or
+  the next apply silently rolls the app back; a `-SkipImages` deploy must keep the deployed tag, never fall back to :latest
+- Measurement deploys (before/after comparisons) build from a pinned commit in a dedicated worktree so concurrent
+  commits can't leak into the comparison; benchmark-only env flags are removed after the window
 - Terraform provider versions pinned exactly in required_providers
 - Base images in Dockerfiles pinned to digest (FROM python:3.11-slim@sha256:...)
 

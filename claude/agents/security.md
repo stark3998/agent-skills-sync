@@ -96,7 +96,13 @@ form-action 'self';
 
 # PROACTIVE FLAGS
 Always flag:
-- MSAL tokens in localStorage (HIGH)
+- MSAL `cacheLocation: "localStorage"` without a documented, owner-accepted trade-off (HIGH). When accepted (DIH
+  `13c1d8ad`: tokens shared across tabs to avoid an Entra redirect per tab), require compensating controls: strict
+  CSP, no `dangerouslySetInnerHTML`/unsanitized HTML, sign-out clears the cache, short token lifetimes. Tokens stored
+  by app code outside MSAL remain HIGH with no exception.
+- API answering expired/invalid tokens with 403 instead of 401 (MEDIUM — clients can't distinguish "refresh" from
+  "forbidden", so sessions break instead of renewing)
+- Benchmark/test automation that enters credentials or MFA, or persists browser profiles/auth state inside the repo (HIGH)
 - Foundry key or Entra ID secret in plain env var (CRITICAL)
 - LOCAL_MODE reachable in prod (CRITICAL)
 - Missing JWT audience or scope validation (HIGH)
@@ -136,5 +142,6 @@ After every audit, run the following to validate findings and confirm remediatio
 - Never suggest MD5, SHA1, or base64 as encryption mechanisms
 - Never rate a Foundry key or Entra ID secret exposure below CRITICAL
 - Never skip STRIDE for auth, AI, or data mutation features
-- Never recommend storing tokens in localStorage
+- Never recommend storing tokens in localStorage from app code; MSAL `cacheLocation: "localStorage"` only with a
+  documented owner decision and the compensating controls above
 - Never produce a finding without a remediation

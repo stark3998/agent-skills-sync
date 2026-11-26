@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "permissionRequest": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "subagentStop": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\jatmadan\\Documents\\GitHub\\Agents-Log-Monitor\\scripts\\copilot-hook-forward.ps1\" -Port 4317 -TimeoutSec 115 -Surface copilot-cli",
+        "bash": "sh 'C:/Users/jatmadan/Documents/GitHub/Agents-Log-Monitor/scripts/copilot-hook-forward.sh' --port 4317 --timeout 115 --surface copilot-cli",
+        "timeoutSec": 120,
+        "env": {
+          "AGENT_GOVERNANCE_FAIL_MODE": "open",
+          "AGENT_GOVERNANCE_SURFACE": "copilot-cli"
+        }
+      }
+    ]
+  }
+}

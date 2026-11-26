@@ -209,6 +209,19 @@ Collect in parallel using KQL queries from the library above:
 - **Fix:** Update env var or rotate secret, restart revision
 - **Prevention:** Config validation on startup (`/ready` endpoint)
 
+## Auth/Session-Related
+- **Symptoms:** All API calls from long-open sessions return 401/403 ("Invalid or expired token") roughly an hour after
+  sign-in; a reload fixes it. Errors cluster per user ~60 min after their first request, not per deployment.
+- **Cause seen on DIH:** client sent a cached, expired ID token (MSAL returns it while the access token is valid) and the
+  API answered 403, so the client never refreshed.
+- **Fix:** client refreshes the token before expiry; API returns 401 for expired tokens.
+- **Detect:** KQL on request telemetry — 401/403 rate by user and by minutes since that user's first request.
+
+## Slow-Read-Related
+- **Symptoms:** a list endpoint gets slower as data grows; a large tenant's page never loads (client timeout).
+- **Cause seen on DIH:** Cosmos full read without a page size — 10 items per round trip (503 calls for 5,000 rows).
+- **Detect:** `Server-Timing` / span attribute `cosmos n=` far larger than rows ÷ 1000 (enable the opt-in perf telemetry).
+
 ## Traffic-Related
 - **Symptoms:** 429 throttling, latency spikes
 - **Fix:** Scale up (max replicas or RU) or rate limit

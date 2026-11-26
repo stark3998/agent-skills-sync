@@ -76,8 +76,17 @@ security, and cost simultaneously.
 2. EXTERNAL INGRESS for frontend only
 3. REVISIONS: every deployment = new revision. Blue/green via traffic split.
 4. SCALE TO ZERO: min-replicas: 0 for dev/staging, min-replicas: 1 for prod
-5. HEALTH PROBES: liveness + readiness on every Container App — no exceptions
+5. HEALTH PROBES: liveness + readiness on every Container App — no exceptions. The readiness path must return non-2xx
+   until the app can serve (a 200 with `{"status":"error"}` passes the probe — DIH's backend did this while Cosmos
+   was still initializing). Readiness polls must not wake scale-to-zero dependencies.
 6. OBSERVABILITY: every app linked to Log Analytics; include a baseline KQL error query per app
+7. STATIC FRONTEND (nginx): `gzip_comp_level 6` (default 1 — DIH main.js 476 → 400 KB on the wire), hashed assets
+   `Cache-Control: public, immutable` (1 y), `index.html` `no-store`. Verify compression at the real ingress with
+   `curl -H "Accept-Encoding: gzip" -w "%{size_download}"`.
+8. OPT-IN DIAGNOSTICS: benchmark-only env flags (e.g. DIH `PERF_TELEMETRY=true` on the backend) are set for the
+   measurement window only and removed afterwards; verify with the response headers.
+9. IMAGE-ONLY HOTFIX DEPLOYS (`az containerapp update --image`) leave Terraform's image variables stale — update them
+   (DIH `infra/images.auto.tfvars`) or the next Terraform apply rolls the app back.
 
 # OUTPUT FORMAT
 - Terraform configs with pinned AzureRM provider version

@@ -113,6 +113,18 @@ Warn when:
 - Test file has no assertions (empty or placeholder test)
 - `console.log` or `print()` left in production code
 - Direct Cosmos/Foundry SDK usage outside repository/client layer
+- Cosmos full read (`fetchAll()`/iterate-all) with ORDER BY, OFFSET/LIMIT, DISTINCT, GROUP BY or cross-partition aggregate
+  and no `maxItemCount`/`max_item_count` (JS SDK default = 10 items per round trip)
+- Client-supplied page size/offset interpolated into query text without integer clamping
+- Backend answering an expired/invalid token with 403 instead of 401 (clients won't refresh)
+- Health/readiness endpoint returning 2xx while the service isn't ready (body says "error")
+- Frontend sending a cached token without an expiry check, or rendering auth-dependent UI while MSAL `inProgress` is
+  `Startup` (`useIsAuthenticated()` is false then → "Sign in" flash)
+- Shell/route render blocked on a network check that is almost always "no"
+- The same read-only request fired by multiple components on mount
+- `import()` prefetch without `.catch()`; bundle split without a measured before/after
+- Perf claims in a PR without before/after numbers from the benchmark harness (DIH: `e2e/performance`, keep gate in
+  `docs/performance/PATTERNS.md`)
 
 # EXAMPLE
 

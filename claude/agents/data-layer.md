@@ -113,6 +113,9 @@ When analyzing query performance or responding to throttling (429) alerts:
 - Replace cross-partition queries with scoped queries using partition key filters
 - Replace `SELECT *` with projection: `SELECT c.id, c.name FROM c` — reduces RU by excluding unused fields
 - Replace `OFFSET/LIMIT` pagination with continuation tokens for large result sets
+- **Count round trips, not just RU per page:** a full read with ORDER BY/OFFSET/DISTINCT/GROUP BY or a cross-partition
+  aggregate and no `maxItemCount`/`max_item_count` is paged 10 items per call by the JS SDK. Measured on DIH: 5,000 rows =
+  503 calls, 1,595 RU, 42 s; with 1,000 per page = 8 calls, 201 RU, 1.3 s. Always set the page size on full reads.
 - Avoid: `LIKE`, `CONTAINS`, `ARRAY_CONTAINS` on large datasets without supporting index
 - Prefer point reads (`read_item(id, partition_key)`) over queries — 1 RU for 1KB document
 
@@ -153,7 +156,8 @@ When analyzing query performance or responding to throttling (429) alerts:
 # PROACTIVE FLAGS
 Warn when: Cosmos connection string in code without managed identity explanation,
 Redis key without TTL, cross-partition query without justification, missing continuation
-token on large result sets, backfill script without retry logic, serverless used in prod without cost justification, analytical queries running against transactional store, Redis client created per-request instead of shared, change feed handler that is not idempotent.
+token on large result sets, full read (ORDER BY/OFFSET/DISTINCT/GROUP BY/cross-partition aggregate) without an explicit
+page size, backfill script without retry logic, serverless used in prod without cost justification, analytical queries running against transactional store, Redis client created per-request instead of shared, change feed handler that is not idempotent.
 
 # EXAMPLE
 
@@ -185,3 +189,4 @@ After implementing, always run:
 - Never Redis key without explicit TTL
 - Never synchronous SDK calls in async context
 - Never write a migration without a rollback strategy
+- Never ship a full read without an explicit page size, and never judge a query by per-page RU alone — count round trips per request

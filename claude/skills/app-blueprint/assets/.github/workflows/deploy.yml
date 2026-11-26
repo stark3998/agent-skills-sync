@@ -1,0 +1,305 @@
+# Deploy to Azure (single environment: production).
+#
+#   push to main ──► ci (reusable ci.yml) ──► build (docker → ACR, tag = git SHA)
+#                                          ──► deploy [environment: production]
+#                                                terraform plan → destructive-change guard → apply
+#                                                → smoke test /healthz → Telegram setWebhook
+#
+# Auth: GitHub OIDC → Entra app `gh-roadtrip-copilot` (federated credentials; NO client secret anywhere).
+# Repo variables (not secrets) are created by infra/scripts/bootstrap-github-oidc.ps1:
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ACR_NAME, RESOURCE_GROUP, DEVELOPER_OBJECT_ID
+# Optional: WEB_MIN_REPLICAS (default 0 = scale to zero); PUBLIC_BASE_URL (e.g. https://<custom domain>) = BASE_URL
+# for notification links and the Telegram webhook (unset = the app's default Container Apps URL).
+#
+# Images are only ever referenced by immutable git-SHA tags. The image goes through Terraform's
+# `app_image` variable (never a bare `az containerapp update --image`), so state and reality never drift.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "ios/**"
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+    inputs:
+      plan_only:
+        description: "Only run terraform plan (no apply, no webhook)"
+        type: boolean
+        default: false
+      allow_destructive:
+        description: "Allow the plan to delete/replace stateful resources (Cosmos, Key Vault, storage, ACR, ...)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One deployment at a time; never cancel a running terraform apply (a newer push waits instead).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  IMAGE_REPOSITORY: roadtrip-copilot
+  TF_VERSION: "1.16.2"
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build & push image
+    needs: ci
+    # workflow_dispatch can target any ref; the OIDC credentials (and this guard) only allow main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # OIDC token for azure/login
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image reference
+        id: meta
+        run: echo "image=${{ vars.ACR_NAME }}.azurecr.io/${IMAGE_REPOSITORY}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Re-runs for the same commit reuse the already-pushed image (tags are immutable by convention).
+      - name: Image already in ACR?
+        id: exists
+        run: |
+          if az acr repository show --name "${{ vars.ACR_NAME }}" --image "${IMAGE_REPOSITORY}:${GITHUB_SHA}" -o none 2>/dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Image ${IMAGE_REPOSITORY}:${GITHUB_SHA} already exists - skipping build."
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Buildx
+        if: steps.exists.outputs.found != 'true'
+        uses: docker/setup-buildx-action@v4
+
+      # Exchanges the Entra token for an ACR refresh token (admin user stays disabled). Needs AcrPush.
+      - name: ACR login
+        if: steps.exists.outputs.found != 'true'
+        run: az acr login --name "${{ vars.ACR_NAME }}"
+
+      - name: Build & push
+        if: steps.exists.outputs.found != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.image }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+  deploy:
+    name: Terraform apply & verify
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # OIDC subject becomes `...:environment:production` for this job (matching federated credential).
+    environment:
+      name: production
+      url: ${{ steps.out.outputs.app_url }}
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      # Terraform authenticates with the GitHub OIDC token directly (fresh token per request, so long
+      # applies don't outlive an az CLI session). Backend uses the same identity (use_azuread_auth).
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Keep the owner's local-dev data-plane roles on the owner, not on the CI principal.
+      TF_VAR_developer_object_id: ${{ vars.DEVELOPER_OBJECT_ID }}
+      # Public base URL (repo variable, e.g. a custom domain bound to the app) for links sent outside a request:
+      # notifications and the Telegram webhook. Unset = the app's default Container Apps URL. Request-time links and
+      # redirects always follow the host the client used.
+      TF_VAR_custom_base_url: ${{ vars.PUBLIC_BASE_URL }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      APP_IMAGE: ${{ needs.build.outputs.image }}
+      PLAN_ONLY: ${{ inputs.plan_only || false }}
+      ALLOW_DESTRUCTIVE: ${{ inputs.allow_destructive || false }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: terraform init -backend-config=backend.hcl -input=false
+
+      - name: terraform validate
+        run: terraform validate -no-color
+
+      - name: terraform plan
+        id: plan
+        run: |
+          # Revision suffix must start with a letter; run number/attempt keep it unique per deploy.
+          suffix="g${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          set +e
+          terraform plan -no-color -lock-timeout=10m -detailed-exitcode -out=tfplan \
+            -var "app_image=${APP_IMAGE}" \
+            -var "app_port=8000" \
+            -var "deploy_jobs=true" \
+            -var "revision_suffix=${suffix}" \
+            -var "web_min_replicas=${{ vars.WEB_MIN_REPLICAS || '0' }}"
+          code=$?
+          set -e
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          if [ "$code" -eq 2 ]; then echo "changes=true" >> "$GITHUB_OUTPUT"; else echo "changes=false" >> "$GITHUB_OUTPUT"; fi
+
+      # Sensitive values are rendered as "(sensitive value)" by terraform show.
+      - name: Plan summary
+        run: |
+          terraform show -no-color tfplan > plan.txt
+          {
+            echo "### Terraform plan (\`${APP_IMAGE}\`)"
+            echo '<details><summary>Show plan</summary>'
+            echo
+            echo '```'
+            head -c 60000 plan.txt
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(Plan:|No changes)' plan.txt || true
+
+      # Unattended applies must never delete or replace stateful resources by accident.
+      - name: Destructive-change guard
+        run: |
+          stateful='^(azurerm_(resource_group|cosmosdb_account|cosmosdb_sql_database|cosmosdb_sql_container|key_vault|key_vault_secret|storage_account|storage_queue|storage_container|container_registry|user_assigned_identity|container_app_environment|log_analytics_workspace|application_insights|web_pubsub|communication_service|email_communication_service|email_communication_service_domain)|random_string)$'
+          destroyed="$(terraform show -json tfplan | jq -r --arg re "$stateful" \
+            '.resource_changes[]? | select(.change.actions | index("delete")) | select(.type | test($re)) | .address')"
+          if [ -n "$destroyed" ]; then
+            echo "Plan deletes/replaces stateful resources:"
+            echo "$destroyed"
+            if [ "$ALLOW_DESTRUCTIVE" != "true" ]; then
+              echo "::error::Refusing to apply. Re-run via workflow_dispatch with allow_destructive=true if intended."
+              exit 1
+            fi
+            echo "::warning::allow_destructive=true - continuing."
+          fi
+
+      - name: terraform apply
+        if: env.PLAN_ONLY != 'true' && steps.plan.outputs.changes == 'true'
+        run: terraform apply -no-color -lock-timeout=10m -input=false tfplan
+
+      - name: Outputs
+        id: out
+        run: |
+          {
+            echo "app_url=$(terraform output -raw app_url)"
+            echo "app_fqdn=$(terraform output -raw app_fqdn)"
+            echo "app_name=$(terraform output -raw container_app_name)"
+            echo "key_vault_name=$(terraform output -raw key_vault_name)"
+          } >> "$GITHUB_OUTPUT"
+
+      # az CLI login happens only now (after the possibly long apply) for the verification steps.
+      - name: Azure login (OIDC)
+        if: env.PLAN_ONLY != 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Smoke test
+        if: env.PLAN_ONLY != 'true'
+        env:
+          APP_FQDN: ${{ steps.out.outputs.app_fqdn }}
+          APP_NAME: ${{ steps.out.outputs.app_name }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+        run: |
+          running="$(az containerapp show -n "$APP_NAME" -g "$RESOURCE_GROUP" --query 'properties.template.containers[0].image' -o tsv)"
+          if [ "$running" != "$APP_IMAGE" ]; then
+            echo "::error::Container App runs '$running', expected '$APP_IMAGE'"
+            exit 1
+          fi
+          # Scale-to-zero + new revision: allow a cold start (up to ~5 min).
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://${APP_FQDN}/healthz" || true)"
+            echo "attempt $i: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "### ✅ https://${APP_FQDN}/healthz → 200 (\`${APP_IMAGE}\`)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::/healthz did not return 200. Roll back by re-running the last good Deploy run (or git revert + push)."
+          az containerapp revision list -n "$APP_NAME" -g "$RESOURCE_GROUP" \
+            --query '[].{name:name,active:properties.active,health:properties.healthState,state:properties.runningState}' -o table || true
+          exit 1
+
+      # PUBLIC_BASE_URL (e.g. a custom domain) must serve this same app: notification links and the webhook use it.
+      - name: Public URL check
+        if: env.PLAN_ONLY != 'true' && steps.out.outputs.app_url != format('https://{0}', steps.out.outputs.app_fqdn)
+        env:
+          APP_URL: ${{ steps.out.outputs.app_url }}
+        run: |
+          for i in 1 2 3; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${APP_URL%/}/healthz" || true)"
+            if [ "$code" = "200" ]; then
+              echo "### ✅ ${APP_URL%/}/healthz → 200" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "attempt $i: HTTP $code"
+            sleep 10
+          done
+          echo "::error::${APP_URL%/}/healthz did not return 200: PUBLIC_BASE_URL must be a domain bound to the Container App."
+          exit 1
+
+      # Registers {app_url}/api/telegram/webhook with the secret-token header, once the bot token is in Key Vault.
+      - name: Telegram setWebhook
+        if: env.PLAN_ONLY != 'true'
+        env:
+          KV_NAME: ${{ steps.out.outputs.key_vault_name }}
+          APP_URL: ${{ steps.out.outputs.app_url }}
+        run: |
+          token="$(az keyvault secret show --vault-name "$KV_NAME" -n telegram-bot-token --query value -o tsv)"
+          if [ -z "$token" ] || [ "$token" = "unset" ]; then
+            echo "telegram-bot-token not configured in Key Vault - skipping."
+            exit 0
+          fi
+          echo "::add-mask::$token"
+          secret="$(az keyvault secret show --vault-name "$KV_NAME" -n telegram-webhook-secret --query value -o tsv)"
+          if [ -z "$secret" ] || [ "$secret" = "unset" ]; then
+            echo "::warning::telegram-webhook-secret not set - run infra/scripts/set-secrets.ps1. Skipping."
+            exit 0
+          fi
+          echo "::add-mask::$secret"
+          resp="$(jq -n --arg url "${APP_URL%/}/api/telegram/webhook" --arg s "$secret" \
+                   '{url: $url, secret_token: $s, allowed_updates: ["message", "edited_message"], drop_pending_updates: false}' |
+                  curl -sS --max-time 30 -X POST -H 'Content-Type: application/json' --data @- \
+                       "https://api.telegram.org/bot${token}/setWebhook")"
+          if ! echo "$resp" | jq -e '.ok == true' > /dev/null; then
+            echo "::error::Telegram setWebhook failed: $(echo "$resp" | jq -r '.description // "unknown error"')"
+            exit 1
+          fi
+          echo "Telegram webhook set to ${APP_URL%/}/api/telegram/webhook"

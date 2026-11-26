@@ -27,8 +27,6 @@
     .\aks-baseline.ps1 -ResourceGroup my-rg -Cluster my-cluster
 .EXAMPLE
     .\aks-baseline.ps1 -ResourceGroup my-rg -Cluster my-cluster -Namespace payments
-.NOTES
-    Exit codes: 0 = completed, 1 = collection failure, 2 = invalid arguments.
 #>
 param(
     [Alias("g")][string]$ResourceGroup,
@@ -44,16 +42,15 @@ function Show-Usage($exitCode) {
 
 if (-not $ResourceGroup) {
     Write-Error "Missing required -ResourceGroup. Provide the resource group containing the AKS cluster."
-    Show-Usage 2
+    Show-Usage 1
 }
 if (-not $Cluster) {
     Write-Error "Missing required -Cluster. Provide the AKS cluster name."
-    Show-Usage 2
+    Show-Usage 1
 }
 
 $azSubArgs = @()
 if ($Subscription) { $azSubArgs = @("--subscription", $Subscription) }
-$collectionFailed = $false
 
 function Write-Section($title) {
     Write-Host ""
@@ -66,12 +63,10 @@ function Invoke-Step($description, [scriptblock]$action) {
     try {
         & $action
         if ($LASTEXITCODE -ne 0) {
-            Write-Error "Could not gather: $description (command failed or unavailable)"
-            $script:collectionFailed = $true
+            Write-Host "  [!] Could not gather: $description (command failed or unavailable)"
         }
     } catch {
-        Write-Error "Could not gather: $description ($($_.Exception.Message))"
-        $script:collectionFailed = $true
+        Write-Host "  [!] Could not gather: $description ($($_.Exception.Message))"
     }
 }
 
@@ -116,11 +111,6 @@ Invoke-Step "node readiness" { kubectl get nodes -o wide }
 # finished jobs are not falsely flagged.
 Write-Section "5. Unhealthy pods (CrashLoopBackOff, not Ready, restarting, or bad status)"
 $allPods = @(kubectl get pods -A -o wide 2>$null)
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Could not gather: pods across namespaces (command failed or unavailable)"
-    $collectionFailed = $true
-    $allPods = @()
-}
 if (-not $allPods) {
     Write-Host "  No pods reported (or cluster unreachable)."
 } else {
@@ -172,4 +162,3 @@ Write-Host "provisioning state, NotReady nodes, unhealthy or restarting pods, wa
 Write-Host "before deep-diving with 'kubectl describe' / 'kubectl logs' on a specific pod."
 Write-Host ""
 Write-Host "No changes were made to any resource."
-if ($collectionFailed) { exit 1 }

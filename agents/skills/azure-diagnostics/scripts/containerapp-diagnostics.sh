@@ -12,8 +12,6 @@
 # Examples:
 #   ./containerapp-diagnostics.sh --name my-app --resource-group my-rg
 #   ./containerapp-diagnostics.sh my-app my-rg
-#
-# Exit codes: 0 = completed, 1 = collection failure, 2 = invalid arguments.
 
 set -euo pipefail
 
@@ -30,7 +28,7 @@ require_value() {
     if [ "$2" -lt 2 ]; then
         echo "Error: option '$1' requires a value." >&2
         usage
-        exit 2
+        exit 1
     fi
 }
 
@@ -41,8 +39,7 @@ while [ $# -gt 0 ]; do
         --name|-n)             require_value "$1" "$#"; APP="$2"; shift 2 ;;
         --resource-group|-g)   require_value "$1" "$#"; RG="$2"; shift 2 ;;
         --subscription|-s)     require_value "$1" "$#"; SUBSCRIPTION="$2"; shift 2 ;;
-        -h|--help)             usage; exit 0 ;;
-        --*|-?)                echo "Error: unknown option '$1'." >&2; usage; exit 2 ;;
+        --*|-?)                echo "Error: unknown option '$1'." >&2; usage; exit 1 ;;
         *)                     POSITIONAL+=("$1"); shift ;;
     esac
 done
@@ -53,47 +50,32 @@ if [ -z "$SUBSCRIPTION" ] && [ "${#POSITIONAL[@]}" -ge 3 ]; then SUBSCRIPTION="$
 
 if [ -z "$APP" ] || [ -z "$RG" ]; then
     usage
-    exit 2
+    exit 1
 fi
 
 SUB_ARGS=()
 if [ -n "$SUBSCRIPTION" ]; then SUB_ARGS=(--subscription "$SUBSCRIPTION"); fi
-COLLECTION_FAILED=0
-
-run_step() {
-    local failure_message="$1"
-    shift
-    if ! "$@"; then
-        echo "$failure_message" >&2
-        COLLECTION_FAILED=1
-    fi
-}
 
 echo "=== Container App Diagnostics: $APP (resource group: $RG) ==="
 echo "Collecting revisions, registry/ingress configuration, and recent logs."
 echo ""
 
 echo "--- Revisions ---"
-run_step "(failed to list revisions)" \
-    az containerapp revision list --name "$APP" -g "$RG" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} -o table
+az containerapp revision list --name "$APP" -g "$RG" "${SUB_ARGS[@]}" -o table || echo "(failed to list revisions)"
 echo ""
 
 echo "--- Registry Config ---"
-run_step "(failed to read registry config)" \
-    az containerapp show --name "$APP" -g "$RG" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} \
-    --query "properties.configuration.registries"
+az containerapp show --name "$APP" -g "$RG" "${SUB_ARGS[@]}" \
+    --query "properties.configuration.registries" || echo "(failed to read registry config)"
 echo ""
 
 echo "--- Ingress Config ---"
-run_step "(failed to read ingress config)" \
-    az containerapp show --name "$APP" -g "$RG" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} \
-    --query "properties.configuration.ingress"
+az containerapp show --name "$APP" -g "$RG" "${SUB_ARGS[@]}" \
+    --query "properties.configuration.ingress" || echo "(failed to read ingress config)"
 echo ""
 
 echo "--- Recent Logs (last 20 lines) ---"
-run_step "(failed to read logs)" \
-    az containerapp logs show --name "$APP" -g "$RG" ${SUB_ARGS[@]+"${SUB_ARGS[@]}"} --tail 20
+az containerapp logs show --name "$APP" -g "$RG" "${SUB_ARGS[@]}" --tail 20 || echo "(failed to read logs)"
 echo ""
 
 echo "=== Diagnostics collection complete for $APP ==="
-exit "$COLLECTION_FAILED"
