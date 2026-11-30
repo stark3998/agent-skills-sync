@@ -77,6 +77,8 @@ RdpCoreTS/Operational: **226** "transitioning from StateUnknown ... Event_Discon
 |---|---|---|
 | System **2004 Resource-Exhaustion-Detector** "low virtual memory condition", top consumers `com.docker.backend.exe` (up to 38 GB virtual), `vmmem`, `copilot-runtime.exe`, `node.exe` | Commit charge exhausted on a 16 GB VM. Can cause hangs and app crashes. | `.wslconfig` `[wsl2] memory=6GB`, restart leaky processes, bigger VM or pagefile. |
 | Free RAM below 1 GB during Docker use | WSL2 uses up to 50% of RAM by default plus page cache. | Same as above. |
+| 2004 events every ~5 min for 30+ min with `copilot-runtime.exe` at ~9-10 GB virtual (plus `vmmem` ~4.3 GB, `vmmemWSL` ~2 GB, `Docker Desktop.exe` up to 7.6 GB), **ending in a silent freeze** (KP41, bugcheck 0) | Long-running agent session plus WSL/Docker exhausting commit on a 16 GB VM. Seen Nov 27 00:15-00:35, after which the VM stayed hung for ~3.8 days. | Restart long-lived Copilot/agent sessions, cap WSL (`memory=6GB`), quit Docker Desktop when idle, or resize to 32 GB. |
+| **Tcpip 4266** "allocate an ephemeral port number from the global UDP port space has failed" | UDP port exhaustion, about once every 1-3 days, sometimes during memory pressure. | Find the owner with `Get-NetUDPEndpoint \| Group-Object OwningProcess`; usually an agent/node process leaking sockets. |
 | `docker_data.vhdx` tens of GB | Image/layer bloat (hundreds of images). | `docker system prune`, compact the vhdx. |
 | disk / Ntfs / storvsc warnings (153 retried I/O, 129 reset) | Storage latency or throttling. | Check Azure disk IOPS/throughput metrics; `chkdsk /scan`. |
 
@@ -88,3 +90,9 @@ RdpCoreTS/Operational: **226** "transitioning from StateUnknown ... Event_Discon
 4. Separately, RDP was open to `*` and under about 11k failed logons per day. Network-level RDP drops (0x80070040, TCP error 64) made "disconnecting" worse.
 
 Fix order: redeploy (host), restrict RDP (Bastion/JIT), repair Docker files, cap WSL memory.
+
+Follow-up (Nov 30): the VM was **not** redeployed. Two more silent freezes followed:
+- **Nov 27 00:35:** preceded by 30 min of memory exhaustion (`copilot-runtime` ~9.6 GB). Azure logged Unplanned Unavailable at 00:41. The VM stayed hung until a user reboot on Nov 30 19:52.
+- **Nov 30 ~21:47:** no memory or disk warnings. The last events were at 21:47 and the user rebooted at 21:49 (Resource Health "Rebooted by user"). This is consistent with the host problem.
+
+Triage tip: when a VM is freezing often, run quick targeted queries (KP41/6008, Resource Health, 2004) before the full collector. The 5-minute run may not finish.
